@@ -4,12 +4,13 @@ import { routes } from './app.routes';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { DialogService } from 'primeng/dynamicdialog';
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { GlobalErrorHandler } from './global-error-handler-dialog/global-error-handler';
 import { providePrimeNG } from 'primeng/config';
 import { registerLocaleData } from '@angular/common';
 import localeDe from '@angular/common/locales/de';
 import { themes, ThemeId } from './common/theme.service';
+import { loginRedirectInterceptor } from './common/login-redirect.interceptor';
 
 registerLocaleData(localeDe)
 
@@ -20,7 +21,7 @@ export const appConfig: ApplicationConfig = {
     providers: [
         provideZoneChangeDetection({ eventCoalescing: true }),
         provideRouter(routes),
-        provideHttpClient(),
+        provideHttpClient(withInterceptors([loginRedirectInterceptor])),
         provideAnimationsAsync(),
         {
             provide: ErrorHandler,
