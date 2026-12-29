@@ -1,6 +1,8 @@
 using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Playwright;
 using MoneySpot6.WebApp.Database;
+using Shouldly;
 
 namespace MoneySpot6.WebApp.Tests.Ui;
 
@@ -139,6 +141,52 @@ public class TransactionUiTests(DbProvider dbProvider) : UiTest(dbProvider)
         await Expect(Page.GetByTestId("transaction-mandate-reset")).ToBeVisibleAsync();
         await Expect(Page.GetByTestId("transaction-creditor-reset")).ToBeVisibleAsync();
         await Expect(Page.GetByTestId("transaction-originator-reset")).ToBeVisibleAsync();
+    }
+
+    [Test]
+    public async Task Removing_category_assigned_by_rule_saves_without_crashing()
+    {
+        // Arrange: a rule assigns a category to the transaction
+        var category = new DbCategory { Name = "Shopping" };
+        _db.Categories.Add(category);
+        await _db.SaveChangesAsync();
+        _db.Rules.Add(new DbRule
+        {
+            Name = "Assign category",
+            OriginalCode = "// Assign category",
+            CompiledCode = $$"""
+                export function run(t) {
+                    t.category = {{category.Id}};
+                }
+                """,
+            SourceMap = "",
+            SortIndex = 1
+        });
+        var bankConnection = await CreateBankConnection();
+        var bankAccount = await CreateBankAccount(bankConnection);
+        var transaction = await CreateTransaction(bankAccount);
+        transaction.Processed.CategoryId = category.Id;
+        transaction.Final.CategoryId = category.Id;
+        await _db.SaveChangesAsync();
+
+        await Page.GotoAsync("/transactions");
+        await Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        await Page.GetByTestId($"transaction-row-{transaction.Id}").ClickAsync();
+        var categorySelect = Page.GetByTestId("transaction-category-select");
+        var categoryLabel = categorySelect.Locator(".p-treeselect-label");
+        await Expect(categoryLabel).ToContainTextAsync("Shopping");
+
+        // Act: deselect the category in the tree and confirm the dialog
+        await categorySelect.ClickAsync();
+        await Page.GetByRole(AriaRole.Treeitem, new() { Name = "Shopping" }).ClickAsync();
+        await Expect(categoryLabel).Not.ToContainTextAsync("Shopping");
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Ok", Exact = true }).ClickAsync();
+
+        // Assert: the dialog closes instead of crashing, and the transaction has no category anymore
+        await Expect(Page.GetByTestId("transaction-name-input")).Not.ToBeVisibleAsync();
+
+        var saved = await _db.BankAccountTransactions.AsNoTracking().SingleAsync(x => x.Id == transaction.Id);
+        saved.Final.CategoryId.ShouldBeNull();
     }
 
     private async Task<DbBankConnection> CreateBankConnection()

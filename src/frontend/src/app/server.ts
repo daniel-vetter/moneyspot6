@@ -4986,6 +4986,7 @@ export class TransactionOverrideDetails implements ITransactionOverrideDetails {
     bic?: string | undefined;
     amount?: number | undefined;
     categoryId?: number | undefined;
+    categoryOverridden!: boolean;
     endToEndReference?: string | undefined;
     customerReference?: string | undefined;
     mandateReference?: string | undefined;
@@ -5016,6 +5017,7 @@ export class TransactionOverrideDetails implements ITransactionOverrideDetails {
             this.bic = _data["bic"];
             this.amount = _data["amount"];
             this.categoryId = _data["categoryId"];
+            this.categoryOverridden = _data["categoryOverridden"];
             this.endToEndReference = _data["endToEndReference"];
             this.customerReference = _data["customerReference"];
             this.mandateReference = _data["mandateReference"];
@@ -5046,6 +5048,7 @@ export class TransactionOverrideDetails implements ITransactionOverrideDetails {
         data["bic"] = this.bic;
         data["amount"] = this.amount;
         data["categoryId"] = this.categoryId;
+        data["categoryOverridden"] = this.categoryOverridden;
         data["endToEndReference"] = this.endToEndReference;
         data["customerReference"] = this.customerReference;
         data["mandateReference"] = this.mandateReference;
@@ -5069,6 +5072,7 @@ export interface ITransactionOverrideDetails {
     bic?: string | undefined;
     amount?: number | undefined;
     categoryId?: number | undefined;
+    categoryOverridden: boolean;
     endToEndReference?: string | undefined;
     customerReference?: string | undefined;
     mandateReference?: string | undefined;

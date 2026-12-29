@@ -281,6 +281,12 @@ public class DbBankAccountTransactionOverrideData
     public string? Bic { get; set; }
     public decimal? Amount { get; set; }
     public int? CategoryId { get; set; }
+
+    /// <summary>
+    /// A null CategoryId is a valid override ("no category"), so unlike the other fields
+    /// it needs an explicit flag to tell "overridden to none" apart from "not overridden".
+    /// </summary>
+    public bool CategoryOverridden { get; set; }
     public string? EndToEndReference { get; set; }
     public string? CustomerReference { get; set; }
     public string? MandateReference { get; set; }
