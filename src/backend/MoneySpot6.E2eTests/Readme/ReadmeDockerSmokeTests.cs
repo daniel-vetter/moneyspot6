@@ -5,23 +5,18 @@ namespace MoneySpot6.E2eTests;
 
 public class ReadmeDockerSmokeTests : PageTest
 {
-    private const string SqliteVolumeName = "moneyspot6-data";
+    private const string ReadmeVolumeArgument = "-v moneyspot6-data:";
 
     private static string _imageRef = null!;
     private readonly List<string> _testContainers = [];
     private readonly List<string> _testNetworks = [];
+    private readonly List<string> _testVolumes = [];
 
     [OneTimeSetUp]
     public static async Task Setup()
     {
         _imageRef = $"moneyspot6-readme-smoke:{Guid.NewGuid():N}";
         await EnsureImage(_imageRef);
-    }
-
-    [OneTimeTearDown]
-    public static async Task FixtureTeardown()
-    {
-        await RunDocker($"volume rm -f {SqliteVolumeName}");
     }
 
     [TearDown]
@@ -31,8 +26,11 @@ public class ReadmeDockerSmokeTests : PageTest
             await RunDocker($"rm -f {name}");
         foreach (var name in _testNetworks)
             await RunDocker($"network rm {name}");
+        foreach (var name in _testVolumes)
+            await RunDocker($"volume rm -f {name}");
         _testContainers.Clear();
         _testNetworks.Clear();
+        _testVolumes.Clear();
     }
 
     [Test]
@@ -41,10 +39,17 @@ public class ReadmeDockerSmokeTests : PageTest
         var hostPort = GetFreePort();
         var containerName = $"smoke-sqlite-{Guid.NewGuid():N}"[..16];
         _testContainers.Add(containerName);
+        var volumeName = $"smoke-sqlite-data-{Guid.NewGuid():N}";
+        _testVolumes.Add(volumeName);
 
-        // Insert --name and substitute port + image so the literal command runs against the local build on a free port.
+        // The README volume may hold real data on a developer machine, so never run against it.
+        if (!ReadmeCommands.SqliteDockerRunCommand.Contains(ReadmeVolumeArgument))
+            throw new Exception($"README command does not contain '{ReadmeVolumeArgument}', cannot substitute the volume");
+
+        // Insert --name and substitute port + volume + image so the literal command runs against the local build on a free port.
         var command = ReadmeCommands.SqliteDockerRunCommand
             .Replace("-p 80:80", $"-p {hostPort}:80")
+            .Replace(ReadmeVolumeArgument, $"-v {volumeName}:")
             .Replace("dvetter/moneyspot6", $"--name {containerName} {_imageRef}");
 
         await RunDocker(command["docker ".Length..], expectedExitCode: 0);
