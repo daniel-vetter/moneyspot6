@@ -1,6 +1,8 @@
 using System.Text;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using MoneySpot6.WebApp.Database;
+using MoneySpot6.WebApp.Features.Core.TransactionProcessing;
 using MoneySpot6.WebApp.Features.Ui.TransactionPage;
 using Shouldly;
 
@@ -231,5 +233,78 @@ public class TransactionPageApiTests(DbProvider dbProvider) : ApiTest(dbProvider
 
         lines.Length.ShouldBe(2);
         lines[1].ShouldContain("InRange");
+    }
+
+    private async Task<(int TransactionId, int CategoryId)> CreateTransactionCategorizedByRule()
+    {
+        var account = await CreateAccount();
+        await AddTransaction(account, finalName: "Amazon", finalPurpose: "Order 123");
+
+        var db = Get<Db>();
+        var category = new DbCategory { Name = "Shopping" };
+        db.Categories.Add(category);
+        await db.SaveChangesAsync();
+        db.Rules.Add(new DbRule
+        {
+            Name = "Assign category",
+            OriginalCode = "// Assign category",
+            CompiledCode = $$"""
+                export function run(t) {
+                    t.category = {{category.Id}};
+                }
+                """,
+            SourceMap = "",
+            SortIndex = 1
+        });
+        await db.SaveChangesAsync();
+        var txId = await db.BankAccountTransactions.Select(x => x.Id).SingleAsync();
+
+        SwitchToNewScope();
+        await Get<TransactionProcessingFacade>().UpdateTransactions();
+
+        SwitchToNewScope();
+        var afterRule = await Get<Db>().BankAccountTransactions.SingleAsync(x => x.Id == txId);
+        afterRule.Final.CategoryId.ShouldBe(category.Id);
+
+        SwitchToNewScope();
+        return (txId, category.Id);
+    }
+
+    [Test]
+    public async Task Update_OverrideCategoryToNone_RemovesCategoryAssignedByRule()
+    {
+        var (txId, _) = await CreateTransactionCategorizedByRule();
+
+        await Get<TransactionPageController>().Update(new TransactionDetailsUpdateRequest
+        {
+            Id = txId,
+            OverriddenDetails = new TransactionOverrideDetails { CategoryId = null, CategoryOverridden = true },
+            Note = ""
+        });
+
+        SwitchToNewScope();
+        var afterOverride = await Get<Db>().BankAccountTransactions.SingleAsync(x => x.Id == txId);
+        afterOverride.Final.CategoryId.ShouldBeNull();
+
+        var details = (await Get<TransactionPageController>().Get(txId)).ShouldBeOkObjectResult<TransactionDetailsResponse>();
+        details.OverriddenDetails.CategoryOverridden.ShouldBeTrue();
+        details.OverriddenDetails.CategoryId.ShouldBeNull();
+    }
+
+    [Test]
+    public async Task Update_WithoutCategoryOverride_KeepsCategoryAssignedByRule()
+    {
+        var (txId, categoryId) = await CreateTransactionCategorizedByRule();
+
+        await Get<TransactionPageController>().Update(new TransactionDetailsUpdateRequest
+        {
+            Id = txId,
+            OverriddenDetails = new TransactionOverrideDetails { CategoryOverridden = false },
+            Note = ""
+        });
+
+        SwitchToNewScope();
+        var afterUpdate = await Get<Db>().BankAccountTransactions.SingleAsync(x => x.Id == txId);
+        afterUpdate.Final.CategoryId.ShouldBe(categoryId);
     }
 }

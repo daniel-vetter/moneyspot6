@@ -225,6 +225,9 @@ namespace MoneySpot6.WebApp.Database.Migrations.PostgresMigrations
                             b1.Property<int?>("CategoryId")
                                 .HasColumnType("integer");
 
+                            b1.Property<bool>("CategoryOverridden")
+                                .HasColumnType("boolean");
+
                             b1.Property<string>("CreditorIdentifier")
                                 .HasColumnType("text");
 

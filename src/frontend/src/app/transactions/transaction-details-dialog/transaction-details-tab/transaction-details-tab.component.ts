@@ -89,7 +89,9 @@ export class TransactionDetailsTabComponent implements OnInit {
             iban: this.transaction.overriddenDetails.iban ?? this.transaction.baseDetails.iban,
             bic: this.transaction.overriddenDetails.bic ?? this.transaction.baseDetails.bic,
             amount: (this.transaction.overriddenDetails.amount ?? this.transaction.baseDetails.amount)?.toString(),
-            category: this.getCatergoryNodeById(this.transaction.overriddenDetails.categoryId ?? this.transaction.baseDetails.categoryId),
+            category: this.getCatergoryNodeById(this.transaction.overriddenDetails.categoryOverridden
+                ? this.transaction.overriddenDetails.categoryId ?? undefined
+                : this.transaction.baseDetails.categoryId),
             endToEndReference: this.transaction.overriddenDetails.endToEndReference ?? this.transaction.baseDetails.endToEndReference,
             customerReference: this.transaction.overriddenDetails.customerReference ?? this.transaction.baseDetails.customerReference,
             mandateReference: this.transaction.overriddenDetails.mandateReference ?? this.transaction.baseDetails.mandateReference,
@@ -109,7 +111,7 @@ export class TransactionDetailsTabComponent implements OnInit {
         this.ibanOverridden = this.transaction.overriddenDetails.iban !== undefined && this.transaction.overriddenDetails.iban !== null;
         this.bicOverridden = this.transaction.overriddenDetails.bic !== undefined && this.transaction.overriddenDetails.bic !== null;
         this.amountOverridden = this.transaction.overriddenDetails.amount !== undefined && this.transaction.overriddenDetails.amount !== null;
-        this.categoryOverridden = this.transaction.overriddenDetails.categoryId !== undefined && this.transaction.overriddenDetails.categoryId !== null;
+        this.categoryOverridden = this.transaction.overriddenDetails.categoryOverridden;
         this.endToEndReferenceOverridden = this.transaction.overriddenDetails.endToEndReference !== undefined && this.transaction.overriddenDetails.endToEndReference !== null;
         this.customerReferenceOverridden = this.transaction.overriddenDetails.customerReference !== undefined && this.transaction.overriddenDetails.customerReference !== null;
         this.mandateReferenceOverridden = this.transaction.overriddenDetails.mandateReference !== undefined && this.transaction.overriddenDetails.mandateReference !== null;
@@ -248,7 +250,9 @@ export class TransactionDetailsTabComponent implements OnInit {
                 iban: this.ibanOverridden ? this.form.value.iban : undefined,
                 bic: this.bicOverridden ? this.form.value.bic : undefined,
                 amount: this.amountOverridden ? parseFloat(this.form.value.amount ?? "") : undefined,
-                categoryId: this.categoryOverridden ? (this.form.value.category as TreeNode).data as number : undefined,
+                // An overridden category without a selected node means "no category".
+                categoryId: this.categoryOverridden ? this.form.value.category?.data as number | undefined : undefined,
+                categoryOverridden: this.categoryOverridden,
                 endToEndReference: this.endToEndReferenceOverridden ? this.form.value.endToEndReference : undefined,
                 customerReference: this.customerReferenceOverridden ? this.form.value.customerReference : undefined,
                 mandateReference: this.mandateReferenceOverridden ? this.form.value.mandateReference : undefined,

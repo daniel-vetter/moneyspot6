@@ -146,6 +146,7 @@ public class TransactionPageController : Controller
                     Bic = x.Overridden.Bic,
                     Amount = x.Overridden.Amount,
                     CategoryId = x.Overridden.CategoryId,
+                    CategoryOverridden = x.Overridden.CategoryOverridden,
                     EndToEndReference = x.Overridden.EndToEndReference,
                     CustomerReference = x.Overridden.CustomerReference,
                     MandateReference = x.Overridden.MandateReference,
@@ -215,7 +216,8 @@ public class TransactionPageController : Controller
             Iban = update.OverriddenDetails.Iban,
             Bic = update.OverriddenDetails.Bic,
             Amount = update.OverriddenDetails.Amount,
-            CategoryId = update.OverriddenDetails.CategoryId,
+            CategoryId = update.OverriddenDetails.CategoryOverridden ? update.OverriddenDetails.CategoryId : null,
+            CategoryOverridden = update.OverriddenDetails.CategoryOverridden,
             EndToEndReference = update.OverriddenDetails.EndToEndReference,
             CustomerReference = update.OverriddenDetails.CustomerReference,
             MandateReference = update.OverriddenDetails.MandateReference,
@@ -324,6 +326,7 @@ public class TransactionOverrideDetails
     public string? Bic { get; set; }
     public decimal? Amount { get; set; }
     public int? CategoryId { get; set; }
+    [Required] public bool CategoryOverridden { get; set; }
     public string? EndToEndReference { get; set; }
     public string? CustomerReference { get; set; }
     public string? MandateReference { get; set; }

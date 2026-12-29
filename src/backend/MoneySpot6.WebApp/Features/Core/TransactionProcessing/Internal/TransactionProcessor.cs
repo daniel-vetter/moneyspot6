@@ -51,7 +51,7 @@ public class TransactionProcessor
             Iban = overrides.Iban ?? processed.Iban ?? parsed.Iban,
             Bic = overrides.Bic ?? processed.Bic ?? parsed.Bic,
             Amount = overrides.Amount ?? processed.Amount ?? parsed.Amount,
-            CategoryId = overrides.CategoryId ?? processed.CategoryId ?? parsed.CategoryId,
+            CategoryId = overrides.CategoryOverridden ? overrides.CategoryId : processed.CategoryId ?? parsed.CategoryId,
             EndToEndReference = overrides.EndToEndReference ?? processed.EndToEndReference ?? parsed.EndToEndReference,
             CustomerReference = overrides.CustomerReference ?? processed.CustomerReference ?? parsed.CustomerReference,
             MandateReference = overrides.MandateReference ?? processed.MandateReference ?? parsed.MandateReference,

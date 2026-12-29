@@ -60,10 +60,12 @@ public class Program
             {
                 options.DefaultScheme = "Cookies";
                 // Only the reading of identity is "smart": normal requests resolve to Cookies, the MCP
-                // in-process call (which carries the secret header) resolves to McpInternal. Challenge and
-                // sign-in stay on oidc/Cookies exactly as before.
+                // in-process call (which carries the secret header) resolves to McpInternal.
                 options.DefaultAuthenticateScheme = McpModule.SmartAuthenticationScheme;
-                options.DefaultChallengeScheme = "oidc";
+                // API calls without a valid login get a plain 401 (see OnRedirectToLogin below): a background
+                // request cannot follow a redirect to the identity provider. Only AuthController.Login
+                // challenges "oidc", explicitly.
+                options.DefaultChallengeScheme = "Cookies";
             })
                 .AddPolicyScheme(McpModule.SmartAuthenticationScheme, McpModule.SmartAuthenticationScheme, options =>
                 {
@@ -73,7 +75,17 @@ public class Program
                             : "Cookies";
                 })
                 .AddScheme<AuthenticationSchemeOptions, McpInternalAuthenticationHandler>(McpInternalAuthenticationHandler.SchemeName, null)
-                .AddCookie("Cookies")
+                .AddCookie("Cookies", options =>
+                {
+                    // Renewed while in use (sliding), so the login only ends after 30 days without a visit.
+                    options.ExpireTimeSpan = TimeSpan.FromDays(30);
+                    options.SlidingExpiration = true;
+                    options.Events.OnRedirectToLogin = ctx =>
+                    {
+                        ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                        return Task.CompletedTask;
+                    };
+                })
                 .AddOpenIdConnect("oidc", options =>
                 {
                     options.Authority = builder.Configuration.GetValue<string>("Auth:Authority");

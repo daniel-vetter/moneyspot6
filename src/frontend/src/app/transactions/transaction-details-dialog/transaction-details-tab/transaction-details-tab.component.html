@@ -73,7 +73,7 @@
                 <div class="input-wrapper">
                     <p-treeselect [style]="{'width': '100%'}" [containerStyle]="{'width': '100%'}"
                                   formControlName="category" [options]="categoryNodes"
-                                  (ngModelChange)="categoryOverridden = true"></p-treeselect>
+                                  (ngModelChange)="categoryOverridden = true" data-testid="transaction-category-select"></p-treeselect>
                     @if (categoryOverridden) {
                         <p-button icon="pi pi-times" [rounded]="true" [text]="true"
                                   severity="secondary" (onClick)="resetCategory()" />

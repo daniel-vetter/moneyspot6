@@ -24,10 +24,14 @@ public class AuthController : Controller
         return Challenge(new AuthenticationProperties
         {
             RedirectUri = returnUri,
+            // Keeps the login when the browser is closed (mobile browsers are closed all the time).
+            IsPersistent = true,
         }, "oidc");
     }
 
+    // Anonymous, so that logging out with an expired login does not end on an empty 401 page.
     [HttpGet("Logout")]
+    [AllowAnonymous]
     public IActionResult Logout()
     {
         if (GetMode() == AuthMode.None)
@@ -39,8 +43,10 @@ public class AuthController : Controller
         }, "oidc", CookieAuthenticationDefaults.AuthenticationScheme);
     }
 
+    // Never cached: a browser restoring a tab would otherwise see the "logged in" of an earlier session.
     [HttpGet("UserDetails")]
     [AllowAnonymous]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     [ProducesResponseType<UserDetails>(200)]
     public IActionResult GetUserDetails()
     {

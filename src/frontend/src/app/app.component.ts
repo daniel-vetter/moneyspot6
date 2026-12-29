@@ -9,6 +9,7 @@ import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ParticlesBackgroundComponent } from './common/particles-background/particles-background.component';
 import { AppStateService } from './common/app-state.service';
 import { CurrentUserService } from './common/current-user.service';
+import { redirectToLogin } from './common/login-redirect.interceptor';
 import { UpdateState } from './common/update-state';
 import { EmailSyncState } from './common/email-sync-state';
 import { WelcomeScreenComponent } from './welcome-screen/welcome-screen.component';
@@ -30,7 +31,7 @@ export class AppComponent implements OnInit {
 
     async ngOnInit(): Promise<void> {
         if (!await this.currentUserService.init()) {
-            window.location.href = '/api/Auth/Login';
+            redirectToLogin();
             return;
         }
         await this.appStateService.init();

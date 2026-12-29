@@ -223,6 +223,6 @@ public class DockerService : IDockerService
 
     private static DockerClient CreateClient()
     {
-        return new DockerClientConfiguration().CreateClient();
+        return new DockerClientBuilder().Build();
     }
 }

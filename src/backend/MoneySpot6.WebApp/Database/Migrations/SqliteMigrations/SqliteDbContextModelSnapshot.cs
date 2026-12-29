@@ -214,6 +214,9 @@ namespace MoneySpot6.WebApp.Database.Migrations.SqliteMigrations
                             b1.Property<int?>("CategoryId")
                                 .HasColumnType("INTEGER");
 
+                            b1.Property<bool>("CategoryOverridden")
+                                .HasColumnType("INTEGER");
+
                             b1.Property<string>("CreditorIdentifier")
                                 .HasColumnType("TEXT");
 
