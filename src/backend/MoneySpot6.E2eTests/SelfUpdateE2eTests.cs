@@ -25,7 +25,7 @@ public class SelfUpdateE2eTests : PageTest
     [OneTimeSetUp]
     public static async Task Setup()
     {
-        _client = new DockerClientConfiguration().CreateClient();
+        _client = new DockerClientBuilder().Build();
 
         var testId = Guid.NewGuid().ToString("N")[..8];
         _appContainerName = $"e2e-app-{testId}";
